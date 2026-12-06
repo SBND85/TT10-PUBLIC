@@ -1,43 +1,96 @@
-import { DAYS } from '../data/sampleTrip'
-import type { CustomStop, DeviceState } from '../types'
+import { parseIsoDate, tripDayCount } from './dates'
+import type { CheckItem, DeviceState, Phrase, Stop, StopKind, Trip } from '../types'
 
-export const STORAGE_KEY = 'tt10-public-sample-v1'
+export const STORAGE_KEY = 'tt10-public-trip-v1'
 
-const DAY_IDS = new Set(DAYS.map((day) => day.id))
+const KINDS = new Set<StopKind>(['sight', 'food', 'stay', 'transit'])
 
 export function emptyState(): DeviceState {
-  return { doneStopIds: [], doneCheckIds: [], customStops: [] }
+  return { trip: null, stops: [], checks: [], phrases: [] }
 }
 
-function asStringList(value: unknown): string[] {
-  if (!Array.isArray(value)) return []
-  return value.filter((item): item is string => typeof item === 'string' && item.length > 0 && item.length < 80)
+function text(value: unknown, max: number): string {
+  return typeof value === 'string' ? value.trim().slice(0, max) : ''
 }
 
-function asCustomStop(value: unknown): CustomStop | null {
+function asTrip(value: unknown): Trip | null {
   if (!value || typeof value !== 'object') return null
-  const row = value as Partial<CustomStop>
-  if (typeof row.id !== 'string' || typeof row.dayId !== 'string' || typeof row.name !== 'string') return null
-  if (!DAY_IDS.has(row.dayId)) return null
-  if (row.kind !== 'sight' && row.kind !== 'food' && row.kind !== 'transit') return null
-  const name = row.name.trim()
-  if (!name || name.length > 80) return null
-  const time = typeof row.time === 'string' && /^\d{2}:\d{2}$/.test(row.time) ? row.time : '12:00'
-  const note = typeof row.note === 'string' ? row.note.slice(0, 180) : ''
-  return { id: row.id.slice(0, 80), dayId: row.dayId, name, time, kind: row.kind, note }
+  const row = value as Partial<Trip>
+  const title = text(row.title, 80)
+  const startDate = text(row.startDate, 10)
+  const endDate = text(row.endDate, 10)
+  if (!title || !parseIsoDate(startDate) || tripDayCount(startDate, endDate) === null) return null
+  return {
+    id: text(row.id, 80) || 'trip',
+    title,
+    place: text(row.place, 80),
+    startDate,
+    endDate,
+  }
+}
+
+function asStop(value: unknown, days: Set<string>): Stop | null {
+  if (!value || typeof value !== 'object') return null
+  const row = value as Partial<Stop>
+  const name = text(row.name, 80)
+  const day = text(row.day, 10)
+  if (!name || !days.has(day) || !KINDS.has(row.kind as StopKind)) return null
+  const time = typeof row.time === 'string' && /^\d{2}:\d{2}$/.test(row.time) ? row.time : '09:00'
+  const lat = typeof row.lat === 'number' && Number.isFinite(row.lat) ? row.lat : undefined
+  const lng = typeof row.lng === 'number' && Number.isFinite(row.lng) ? row.lng : undefined
+  return {
+    id: text(row.id, 80) || `stop-${name}`,
+    day,
+    name,
+    kind: row.kind as StopKind,
+    time,
+    note: text(row.note, 180),
+    done: row.done === true,
+    lat,
+    lng,
+  }
+}
+
+function asCheck(value: unknown): CheckItem | null {
+  if (!value || typeof value !== 'object') return null
+  const row = value as Partial<CheckItem>
+  const label = text(row.label, 120)
+  if (!label) return null
+  return { id: text(row.id, 80) || label, label, done: row.done === true }
+}
+
+function asPhrase(value: unknown): Phrase | null {
+  if (!value || typeof value !== 'object') return null
+  const row = value as Partial<Phrase>
+  const phraseText = text(row.text, 160)
+  if (!phraseText) return null
+  const lang = text(row.lang, 16) || 'en'
+  return { id: text(row.id, 80) || phraseText, text: phraseText, meaning: text(row.meaning, 160), lang }
 }
 
 export function parseState(raw: string | null): DeviceState {
   if (!raw) return emptyState()
   try {
     const data = JSON.parse(raw) as Partial<DeviceState>
-    const customStops = Array.isArray(data.customStops)
-      ? data.customStops.map(asCustomStop).filter((item): item is CustomStop => item !== null).slice(0, 40)
-      : []
+    const trip = asTrip(data.trip)
+    if (!trip) return emptyState()
+    const days = new Set<string>()
+    const cursor = parseIsoDate(trip.startDate)
+    const count = tripDayCount(trip.startDate, trip.endDate) ?? 0
+    if (cursor) {
+      for (let index = 0; index < count; index += 1) {
+        const date = new Date(cursor)
+        date.setUTCDate(cursor.getUTCDate() + index)
+        const month = String(date.getUTCMonth() + 1).padStart(2, '0')
+        const day = String(date.getUTCDate()).padStart(2, '0')
+        days.add(`${date.getUTCFullYear()}-${month}-${day}`)
+      }
+    }
     return {
-      doneStopIds: asStringList(data.doneStopIds).slice(0, 200),
-      doneCheckIds: asStringList(data.doneCheckIds).slice(0, 40),
-      customStops,
+      trip,
+      stops: Array.isArray(data.stops) ? data.stops.map((item) => asStop(item, days)).filter((item): item is Stop => item !== null).slice(0, 200) : [],
+      checks: Array.isArray(data.checks) ? data.checks.map(asCheck).filter((item): item is CheckItem => item !== null).slice(0, 100) : [],
+      phrases: Array.isArray(data.phrases) ? data.phrases.map(asPhrase).filter((item): item is Phrase => item !== null).slice(0, 200) : [],
     }
   } catch {
     return emptyState()

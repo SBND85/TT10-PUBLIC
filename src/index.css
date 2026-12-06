@@ -1,0 +1,30 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color: #241c16;
+  background: #f7f3ea;
+  font-family: "Segoe UI", system-ui, sans-serif;
+}
+
+body {
+  margin: 0;
+  min-height: 100svh;
+  background: #f7f3ea;
+}
+
+button, a, input, select {
+  font: inherit;
+}
+
+.leaflet-container {
+  height: 100%;
+  width: 100%;
+  background: #e7e1d4;
+  font-family: inherit;
+}
+
+.leaflet-control-attribution {
+  font-size: 11px;
+}

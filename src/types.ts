@@ -1,5 +1,5 @@
 export type StopKind = 'sight' | 'food' | 'stay' | 'transit'
-export type TabId = 'trip' | 'plan' | 'map' | 'phrases'
+export type TabId = 'trip' | 'plan' | 'map' | 'phrases' | 'photos'
 
 export interface Trip {
   id: string

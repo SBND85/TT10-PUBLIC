@@ -6,9 +6,13 @@ A travel app for an itinerary, a map, and a phrase helper.
 
 ## Your trip
 
-The app starts empty. You name the trip, choose the dates, and add stops, checklist items, and phrases yourself. Pins are placed by searching OpenStreetMap or tapping the map. Everything you add stays in this browser.
+The app starts empty. You name the trip, choose the dates, and add stops, checklist items, and phrases yourself. Pins are placed by searching OpenStreetMap or tapping the map.
 
-There is no shipped itinerary, lodging, meal list, photo album, or companion list.
+Photos is your album. It starts empty: add pictures from this device, give them a caption or a trip day, and play them as a slideshow. A location is read from the picture when it has one. Pictures stay in this browser and are not part of the repository.
+
+There is no shipped itinerary, lodging, meal list, photo, or companion list.
+
+사진첩은 비어 있습니다. 사진은 기기에서 직접 넣습니다.
 
 ## Run
 

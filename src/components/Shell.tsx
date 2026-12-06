@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { CalendarDays, Languages, Map, NotebookPen } from 'lucide-react'
+import { CalendarDays, Images, Languages, Map, NotebookPen } from 'lucide-react'
 import type { TabId } from '../types'
 
 const TABS: Array<{ id: TabId; label: string; icon: typeof NotebookPen }> = [
@@ -7,6 +7,7 @@ const TABS: Array<{ id: TabId; label: string; icon: typeof NotebookPen }> = [
   { id: 'plan', label: 'Plan', icon: CalendarDays },
   { id: 'map', label: 'Map', icon: Map },
   { id: 'phrases', label: 'Phrases', icon: Languages },
+  { id: 'photos', label: 'Photos', icon: Images },
 ]
 
 export function Shell({
@@ -37,7 +38,7 @@ export function Shell({
         <main className={tab === 'map' ? 'min-h-0 flex-1 overflow-hidden' : 'min-h-0 flex-1 overflow-auto'}>
           {children}
         </main>
-        <nav className="grid grid-cols-4 border-t border-line bg-card pb-[env(safe-area-inset-bottom)] lg:hidden" aria-label="Sections">
+        <nav className="grid grid-cols-5 border-t border-line bg-card pb-[env(safe-area-inset-bottom)] lg:hidden" aria-label="Sections">
           {TABS.map((item) => (
             <TabButton key={item.id} item={item} current={tab} onTab={onTab} compact />
           ))}

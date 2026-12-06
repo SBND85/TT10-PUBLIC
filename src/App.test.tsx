@@ -1,8 +1,16 @@
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import App from './App'
 import { emptyState } from './lib/storage'
+
+vi.mock('./lib/album', () => ({
+  listPhotos: vi.fn(async () => []),
+  savePhotoFiles: vi.fn(async () => ({ added: 0, skipped: 0 })),
+  deletePhoto: vi.fn(async () => {}),
+  updatePhoto: vi.fn(async () => {}),
+  readPhotoImage: vi.fn(async () => null),
+}))
 
 describe('TT10 empty trip', () => {
   beforeEach(() => {
@@ -50,5 +58,13 @@ describe('TT10 empty trip', () => {
     expect(screen.getByText('Hello there')).toBeTruthy()
     await user.type(screen.getByLabelText('Search'), 'greeting')
     expect(screen.getByText('Hello there')).toBeTruthy()
+  })
+
+  it('opens an empty photo album', async () => {
+    const user = userEvent.setup()
+    render(<App />)
+    await user.click(screen.getAllByRole('button', { name: 'Photos' })[0])
+    expect(await screen.findByText('The album is empty.')).toBeTruthy()
+    expect(screen.getByLabelText('Add photos')).toBeTruthy()
   })
 })

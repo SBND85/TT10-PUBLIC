@@ -2,50 +2,53 @@ import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it } from 'vitest'
 import App from './App'
-import { SAMPLE_TRIP } from './data/sampleTrip'
-import { STORAGE_KEY } from './lib/storage'
+import { emptyState } from './lib/storage'
 
-describe('TT10 sample app', () => {
+describe('TT10 empty trip', () => {
   beforeEach(() => {
     localStorage.clear()
     sessionStorage.clear()
   })
 
-  it('shows the fictional sample trip', () => {
-    render(<App />)
-    expect(screen.getByRole('heading', { name: 'Harborlight' })).toBeTruthy()
-    expect(screen.getByText('Lisbon & Sintra')).toBeTruthy()
-    expect(SAMPLE_TRIP.startDate).toBe('2027-06-12')
-    expect(SAMPLE_TRIP.endDate).toBe('2027-06-15')
-    expect(screen.queryByText(/2026-09-/)).toBeNull()
-    expect(screen.queryByText(/2026-10-/)).toBeNull()
+  it('does not ship an itinerary', () => {
+    expect(emptyState().trip).toBeNull()
+    expect(emptyState().stops).toEqual([])
+    expect(emptyState().phrases).toEqual([])
   })
 
-  it('checks off a preparation item on this device', async () => {
-    const user = userEvent.setup()
+  it('asks the user to create a trip', () => {
     render(<App />)
-    const box = screen.getByRole('checkbox', { name: /contactless transit/i })
-    await user.click(box)
-    expect((box as HTMLInputElement).checked).toBe(true)
-    expect(localStorage.getItem(STORAGE_KEY)).toContain('c2')
+    expect(screen.getByRole('heading', { name: 'Start a trip' })).toBeTruthy()
+    expect(screen.queryByText(/Harborlight/)).toBeNull()
   })
 
-  it('adds a stop to the selected day', async () => {
+  it('creates a trip and a stop the user types', async () => {
     const user = userEvent.setup()
     render(<App />)
-    await user.click(screen.getByRole('button', { name: /Belém and the river/i }))
-    expect(screen.getByRole('heading', { name: 'Belém Tower' })).toBeTruthy()
-    await user.type(screen.getByLabelText('Name'), 'River lookout')
+    await user.type(screen.getByLabelText('Trip name'), 'Weekend walk')
+    await user.type(screen.getByLabelText('Start'), '2028-04-02')
+    await user.type(screen.getByLabelText('End'), '2028-04-03')
+    await user.click(screen.getByRole('button', { name: 'Create trip' }))
+    expect(screen.getByRole('heading', { name: 'Weekend walk' })).toBeTruthy()
+    await user.click(screen.getByRole('button', { name: /Day 1/ }))
+    await user.type(screen.getByLabelText('Name'), 'First stop')
     await user.click(screen.getByRole('button', { name: 'Add to this day' }))
-    expect(screen.getByRole('heading', { name: 'River lookout' })).toBeTruthy()
+    expect(screen.getByRole('heading', { name: 'First stop' })).toBeTruthy()
   })
 
-  it('filters phrases', async () => {
+  it('adds a phrase the user types', async () => {
     const user = userEvent.setup()
     render(<App />)
+    await user.type(screen.getByLabelText('Trip name'), 'Weekend walk')
+    await user.type(screen.getByLabelText('Start'), '2028-04-02')
+    await user.type(screen.getByLabelText('End'), '2028-04-02')
+    await user.click(screen.getByRole('button', { name: 'Create trip' }))
     await user.click(screen.getAllByRole('button', { name: 'Phrases' })[0])
-    await user.type(screen.getByLabelText('Search'), 'station')
-    expect(screen.getByText('Onde fica a estação?')).toBeTruthy()
-    expect(screen.queryByText('Bom dia')).toBeNull()
+    await user.type(screen.getByLabelText('Phrase'), 'Hello there')
+    await user.type(screen.getByLabelText('Meaning'), 'A greeting')
+    await user.click(screen.getByRole('button', { name: 'Add phrase' }))
+    expect(screen.getByText('Hello there')).toBeTruthy()
+    await user.type(screen.getByLabelText('Search'), 'greeting')
+    expect(screen.getByText('Hello there')).toBeTruthy()
   })
 })
